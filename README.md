@@ -142,6 +142,7 @@ cards:
 
 - Integrace používá neoficiální API a není spojena se službou ani provozovatelem Strava.cz. Změny portálu mohou integraci narušit. Podpora závisí také na backendu jídelny S4.
 - Jídelna může být offline nebo dočasně nedostupná. Jednotlivý požadavek může trvat až 120 sekund; opakované pokusy a více požadavků mohou celkovou dobu prodloužit. Při potížích ověřte přihlášení na portálu a zkuste to později.
+- Backend jídelny vrací u požadavku s jazykem `CS` chybu 504. Klient proto posílá `EN`. Názvy jídel a štítky zůstávají české.
 - Stav objednávky a termíny si v případě pochybností ověřte přímo na portálu. Integrace nemůže zaručit dostupnost jídelny ani přijetí změny.
 - Diagnostika začerňuje heslo, ale může obsahovat uživatelské jméno, jméno strávníka, údaje o jídelně, zůstatek a jídelníček. Před sdílením ji zkontrolujte a odstraňte osobní údaje. Nezveřejňujte skutečné jídelníčky se jménem dítěte.
 
