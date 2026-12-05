@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect your school canteen",
+        "description": "Enter the canteen number, username and password for the Strava.cz portal. You can find the canteen number on the portal login page.",
+        "data": {
+          "canteen": "Canteen number",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate",
+        "description": "The login for canteen {canteen} ({username}) expired. Enter the new password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The canteen rejected the username or password.",
+      "cannot_connect": "The canteen server did not answer. Try again later.",
+      "canteen_offline": "The canteen software is currently offline.",
+      "unknown": "Unexpected error. Check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "Authentication was restored."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Strava.cz options",
+        "data": {
+          "scan_interval": "Refresh interval",
+          "days_ahead": "Days ahead"
+        }
+      }
+    }
+  },
+  "services": {
+    "order_meal": {
+      "name": "Order meal",
+      "description": "Orders a main meal for the selected day. Administrators only."
+    },
+    "cancel_meal": {
+      "name": "Cancel meal",
+      "description": "Cancels an ordered main meal for the selected day. Administrators only."
+    },
+    "refresh": {
+      "name": "Refresh data",
+      "description": "Reads the menu and balance immediately."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Balance"
+      },
+      "today_meal": {
+        "name": "Today's meal"
+      },
+      "next_meal": {
+        "name": "Next meal"
+      },
+      "unordered_days": {
+        "name": "Unordered days"
+      },
+      "next_deadline": {
+        "name": "Next order deadline"
+      }
+    },
+    "binary_sensor": {
+      "order_due": {
+        "name": "Order deadline approaching"
+      }
+    },
+    "calendar": {
+      "menu": {
+        "name": "Menu"
+      }
+    }
+  }
+}

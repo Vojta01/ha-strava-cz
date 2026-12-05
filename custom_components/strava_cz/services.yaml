@@ -1,0 +1,76 @@
+order_meal:
+  name: Objednat oběd
+  description: Objedná hlavní jídlo na zvolený den. Jen pro administrátory.
+  fields:
+    date:
+      name: Datum
+      description: Den, na který se má jídlo objednat.
+      required: true
+      selector:
+        date:
+    kind:
+      name: Druh jídla
+      description: Kód jídla z jídelníčku (1, 2, nebo 3).
+      required: true
+      selector:
+        select:
+          options:
+            - "1"
+            - "2"
+            - "3"
+    confirm:
+      name: Potvrzení
+      description: Musí být zapnuto. Bez potvrzení se nic nezmění.
+      required: true
+      selector:
+        boolean:
+    entry_id:
+      name: Účet
+      description: Identifikátor účtu. Povinný jen při více účtech.
+      required: false
+      selector:
+        text:
+
+cancel_meal:
+  name: Zrušit oběd
+  description: Zruší objednané hlavní jídlo na zvolený den. Jen pro administrátory.
+  fields:
+    date:
+      name: Datum
+      description: Den, na který se má jídlo zrušit.
+      required: true
+      selector:
+        date:
+    kind:
+      name: Druh jídla
+      description: Kód jídla z jídelníčku (1, 2, nebo 3).
+      required: true
+      selector:
+        select:
+          options:
+            - "1"
+            - "2"
+            - "3"
+    confirm:
+      name: Potvrzení
+      description: Musí být zapnuto. Bez potvrzení se nic nezmění.
+      required: true
+      selector:
+        boolean:
+    entry_id:
+      name: Účet
+      description: Identifikátor účtu. Povinný jen při více účtech.
+      required: false
+      selector:
+        text:
+
+refresh:
+  name: Obnovit data
+  description: Načte jídelníček a zůstatek hned, bez čekání na další cyklus.
+  fields:
+    entry_id:
+      name: Účet
+      description: Identifikátor účtu. Povinný jen při více účtech.
+      required: false
+      selector:
+        text:

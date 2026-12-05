@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Připojení školní jídelny",
+        "description": "Zadej číslo jídelny, uživatelské jméno a heslo k portálu Strava.cz. Číslo jídelny najdeš na přihlašovací stránce portálu.",
+        "data": {
+          "canteen": "Číslo jídelny",
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Obnova přihlášení",
+        "description": "Přihlášení k jídelně {canteen} ({username}) vypršelo. Zadej nové heslo.",
+        "data": {
+          "password": "Heslo"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Jídelna odmítla uživatelské jméno nebo heslo.",
+      "cannot_connect": "Server jídelny neodpověděl. Zkus to znovu později.",
+      "canteen_offline": "Software jídelny je momentálně offline.",
+      "unknown": "Neočekávaná chyba. Zkontroluj protokol Home Assistantu."
+    },
+    "abort": {
+      "already_configured": "Tento účet je už nakonfigurovaný.",
+      "reauth_successful": "Přihlášení bylo obnoveno."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení Strava.cz",
+        "data": {
+          "scan_interval": "Interval obnovy",
+          "days_ahead": "Počet dní dopředu"
+        }
+      }
+    }
+  },
+  "services": {
+    "order_meal": {
+      "name": "Objednat oběd",
+      "description": "Objedná hlavní jídlo na zvolený den. Jen pro administrátory."
+    },
+    "cancel_meal": {
+      "name": "Zrušit oběd",
+      "description": "Zruší objednané hlavní jídlo na zvolený den. Jen pro administrátory."
+    },
+    "refresh": {
+      "name": "Obnovit data",
+      "description": "Načte jídelníček a zůstatek hned, bez čekání na další cyklus."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Zůstatek"
+      },
+      "today_meal": {
+        "name": "Dnešní oběd"
+      },
+      "next_meal": {
+        "name": "Další oběd"
+      },
+      "unordered_days": {
+        "name": "Neobjednané dny"
+      },
+      "next_deadline": {
+        "name": "Nejbližší termín objednání"
+      }
+    },
+    "binary_sensor": {
+      "order_due": {
+        "name": "Blíží se termín objednání"
+      }
+    },
+    "calendar": {
+      "menu": {
+        "name": "Jídelníček"
+      }
+    }
+  }
+}
