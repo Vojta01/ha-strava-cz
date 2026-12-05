@@ -36,6 +36,8 @@ PLATFORMS: list[Platform] = [
     Platform.CALENDAR,
 ]
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
 _MEAL_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_DATE): cv.date,

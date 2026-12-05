@@ -1,11 +1,13 @@
 {
   "domain": "strava_cz",
   "name": "Strava.cz školní jídelna",
-  "codeowners": ["@Vojta01"],
+  "codeowners": [
+    "@Vojta01"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/vojta01/ha-strava-cz",
-  "issue_tracker": "https://github.com/vojta01/ha-strava-cz/issues",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/vojta01/ha-strava-cz/issues",
   "requirements": [],
   "version": "0.1.0"
 }
