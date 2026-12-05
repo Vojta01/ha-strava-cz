@@ -146,18 +146,58 @@ def parse_menu(data: dict) -> tuple[Day, ...]:
     return tuple(result)
 
 
+VFP_ORDERS_TEMPLATE = '''&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+  &lt;VFPData&gt;
+     &lt;xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="VFPData"&gt;
+        &lt;xsd:element name="VFPData" msdata:IsDataSet="true"&gt;
+           &lt;xsd:complexType&gt;
+              &lt;xsd:choice maxOccurs="unbounded"&gt;
+                 &lt;xsd:element name="rozpisobjednavek" minOccurs="0" maxOccurs="unbounded"&gt;
+                    &lt;xsd:complexType&gt;
+                       &lt;xsd:sequence&gt;
+                          &lt;xsd:element name="datum" type="xsd:date" /&gt;
+                          &lt;xsd:element name="druh"&gt;
+                             &lt;xsd:simpleType&gt;
+                                &lt;xsd:restriction base="xsd:string"&gt;
+                                   &lt;xsd:maxLength value="1" /&gt;
+                                &lt;/xsd:restriction&gt;
+                             &lt;/xsd:simpleType&gt;
+                          &lt;/xsd:element&gt;
+                          &lt;xsd:element name="pocet"&gt;
+                             &lt;xsd:simpleType&gt;
+                                &lt;xsd:restriction base="xsd:decimal"&gt;
+                                   &lt;xsd:totalDigits value="5" /&gt;
+                                   &lt;xsd:fractionDigits value="0" /&gt;
+                                &lt;/xsd:restriction&gt;
+                             &lt;/xsd:simpleType&gt;
+                          &lt;/xsd:element&gt;
+                       &lt;/xsd:sequence&gt;
+                    &lt;/xsd:complexType&gt;
+                 &lt;/xsd:element&gt;
+              &lt;/xsd:choice&gt;
+              &lt;xsd:anyAttribute namespace="http://www.w3.org/XML/1998/namespace" processContents="lax" /&gt;
+           &lt;/xsd:complexType&gt;
+        &lt;/xsd:element&gt;
+     &lt;/xsd:schema&gt;'''
+
+
+def _escape_xml(value: str) -> str:
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def build_orders_xml(items: Iterable[tuple[date, str, int]]) -> str:
-    """Build the VFPData XML that the S4 backend expects in /api/saveOrders."""
-    parts = [
-        '<?xml version="1.0" encoding="utf-8"?>\r\n<VFPData>\r\n',
-    ]
+    """Build the escaped VFP DataSet XML that /api/saveOrders expects.
+
+    The web app sends the whole DataSet document escaped once. A plain XML
+    document gets rejected as "Unknown backend error S4".
+    """
+    rows: list[str] = []
     for day, kind, count in items:
-        parts.append(
-            "<rozpisobjednavek>\r\n"
-            f"<datum>{day.isoformat()}</datum>\r\n"
-            f"<druh>{kind}</druh>\r\n"
-            f"<pocet>{int(count)}</pocet>\r\n"
-            "</rozpisobjednavek>\r\n"
+        rows.append(
+            "&lt;rozpisobjednavek&gt;\n"
+            f"&lt;datum&gt;{_escape_xml(day.isoformat())}&lt;/datum&gt;\n"
+            f"&lt;druh&gt;{_escape_xml(kind)}&lt;/druh&gt;\n"
+            f"&lt;pocet&gt;{_escape_xml(str(int(count)))}&lt;/pocet&gt;\n"
+            "&lt;/rozpisobjednavek&gt;"
         )
-    parts.append("</VFPData>")
-    return "".join(parts)
+    return VFP_ORDERS_TEMPLATE + "".join(rows) + "\n&lt;/VFPData&gt;"

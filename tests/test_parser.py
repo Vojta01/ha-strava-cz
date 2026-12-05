@@ -142,16 +142,19 @@ def test_parse_menu_sorts_days_and_meals_and_skips_placeholder(menu_payload):
 
 
 def test_build_orders_xml_exact_wire_format():
-    assert build_orders_xml([(date(2026, 12, 8), "2", 1)]) == (
-        '<?xml version="1.0" encoding="utf-8"?>\r\n'
-        '<VFPData>\r\n'
-        '<rozpisobjednavek>\r\n'
-        '<datum>2026-12-08</datum>\r\n'
-        '<druh>2</druh>\r\n'
-        '<pocet>1</pocet>\r\n'
-        '</rozpisobjednavek>\r\n'
-        '</VFPData>'
-    )
+    xml = build_orders_xml([(date(2026, 12, 8), "2", 1)])
+    assert xml.startswith('&lt;?xml version="1.0" encoding="UTF-8"?&gt;')
+    assert "&lt;xsd:schema" in xml
+    assert (
+        "&lt;rozpisobjednavek&gt;\n"
+        "&lt;datum&gt;2026-12-08&lt;/datum&gt;\n"
+        "&lt;druh&gt;2&lt;/druh&gt;\n"
+        "&lt;pocet&gt;1&lt;/pocet&gt;\n"
+        "&lt;/rozpisobjednavek&gt;"
+    ) in xml
+    assert xml.endswith("\n&lt;/VFPData&gt;")
+    assert xml.count("&lt;rozpisobjednavek&gt;") == 1
+    assert "<rozpisobjednavek>" not in xml
 
 
 @pytest.fixture

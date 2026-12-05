@@ -91,6 +91,7 @@ class StravaCzClient:
         self._owns_session = session is None
         self._sid: str | None = None
         self._s5url = ""
+        self._menu_loaded = False
         self.account: Account | None = None
 
     async def __aenter__(self) -> StravaCzClient:
@@ -216,6 +217,7 @@ class StravaCzClient:
             raise StravaCzAuthError("Server nevrátil session id")
         self._sid = str(sid)
         self._s5url = str(data.get("s5url") or "")
+        self._menu_loaded = False
         self.account = parse_account(data)
         _LOGGER.debug(
             "Přihlášen účet %s, jídelna %s", self.account.name, self._canteen
@@ -241,6 +243,7 @@ class StravaCzClient:
             _LOGGER.debug("Odhlášení selhalo: %s", err)
         finally:
             self._sid = None
+            self._menu_loaded = False
 
     async def _authed_request(self, endpoint: str, payload: dict) -> Any:
         if self._sid is None:
@@ -278,6 +281,7 @@ class StravaCzClient:
         if not isinstance(data, dict):
             raise StravaCzApiError("Server nevrátil jídelníček", endpoint="objednavky")
         days = parse_menu(data)
+        self._menu_loaded = True
         return MenuSnapshot(
             account=self.account,  # type: ignore[arg-type]
             days=days,
@@ -286,6 +290,11 @@ class StravaCzClient:
 
     async def save_orders(self, items: Iterable[tuple[date, str, int]]) -> Any:
         """Write the given (day, kind, count) rows in one saveOrders call."""
+        # The S4 backend only applies the DataSet to a session that already
+        # loaded the menu. Without this read, saveOrders answers "true" and
+        # changes nothing.
+        if not self._menu_loaded:
+            await self.fetch_menu()
         xml = build_orders_xml(items)
         return await self._authed_request(
             "saveOrders",

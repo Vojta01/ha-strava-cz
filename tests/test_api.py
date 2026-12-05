@@ -138,6 +138,7 @@ async def test_save_orders_sends_vfpdata_xml() -> None:
     client = FakeClient(
         {
             "login": ok(LOGIN_RESPONSE),
+            "objednavky": ok(MENU_RESPONSE),
             "saveOrders": ok({"state": "ok"}),
         }
     )
@@ -147,12 +148,23 @@ async def test_save_orders_sends_vfpdata_xml() -> None:
     assert endpoint == "saveOrders"
     assert payload["sid"] == "TESTSID01"
     assert payload["url"] == ""
-    assert payload["xml"] == (
-        '<?xml version="1.0" encoding="utf-8"?>\r\n<VFPData>\r\n'
-        "<rozpisobjednavek>\r\n<datum>2026-12-08</datum>\r\n"
-        "<druh>2</druh>\r\n<pocet>1</pocet>\r\n</rozpisobjednavek>\r\n"
-        "</VFPData>"
-    )
+    xml = payload["xml"]
+    assert xml.startswith('&lt;?xml version="1.0" encoding="UTF-8"?&gt;')
+    assert "&lt;xsd:schema" in xml
+    assert (
+        "&lt;rozpisobjednavek&gt;\n"
+        "&lt;datum&gt;2026-12-08&lt;/datum&gt;\n"
+        "&lt;druh&gt;2&lt;/druh&gt;\n"
+        "&lt;pocet&gt;1&lt;/pocet&gt;\n"
+        "&lt;/rozpisobjednavek&gt;"
+    ) in xml
+    assert xml.endswith("\n&lt;/VFPData&gt;")
+    # The menu must be loaded in the same session before the save.
+    assert [call[0] for call in client.calls] == [
+        "login",
+        "objednavky",
+        "saveOrders",
+    ]
 
 
 @pytest.mark.asyncio
