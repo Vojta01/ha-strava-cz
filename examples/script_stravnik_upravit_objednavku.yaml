@@ -1,0 +1,87 @@
+# Skript pro objednání, zrušení nebo změnu oběda.
+# Po uložení nahraďte script.stravnik_upravit_objednavku skutečným ID.
+alias: Strava.cz - upravit objednávku
+description: Objedná, zruší nebo změní oběd po výslovném potvrzení.
+mode: single
+fields:
+  akce:
+    name: Akce
+    required: true
+    selector:
+      select:
+        options:
+          - label: Objednat
+            value: objednat
+          - label: Zrušit
+            value: zrusit
+          - label: Změnit na jiný oběd
+            value: zmenit
+  datum:
+    name: Datum
+    required: true
+    selector:
+      date:
+  druh:
+    name: Stávající nebo objednávaný druh
+    description: U změny vyber druh, který je teď objednaný.
+    required: true
+    default: "1"
+    selector:
+      select:
+        options:
+          - label: Oběd 1
+            value: "1"
+          - label: Oběd 2
+            value: "2"
+          - label: Oběd 3
+            value: "3"
+  novy_druh:
+    name: Nový druh při změně
+    default: "2"
+    selector:
+      select:
+        options:
+          - label: Oběd 1
+            value: "1"
+          - label: Oběd 2
+            value: "2"
+          - label: Oběd 3
+            value: "3"
+  potvrzeni:
+    name: Potvrzuji změnu
+    description: Bez zaškrtnutí se nic neprovede.
+    required: true
+    selector:
+      boolean:
+sequence:
+  - condition: template
+    value_template: "{{ potvrzeni }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ akce == 'objednat' }}"
+        sequence:
+          - action: strava_cz.order_meal
+            data:
+              date: "{{ datum }}"
+              kind: "{{ druh }}"
+              confirm: true
+      - conditions:
+          - condition: template
+            value_template: "{{ akce == 'zrusit' }}"
+        sequence:
+          - action: strava_cz.cancel_meal
+            data:
+              date: "{{ datum }}"
+              kind: "{{ druh }}"
+              confirm: true
+      - conditions:
+          - condition: template
+            value_template: "{{ akce == 'zmenit' }}"
+        sequence:
+          - action: strava_cz.change_meal
+            data:
+              date: "{{ datum }}"
+              from_kind: "{{ druh }}"
+              to_kind: "{{ novy_druh }}"
+              confirm: true

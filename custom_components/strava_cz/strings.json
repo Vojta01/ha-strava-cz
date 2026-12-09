@@ -10,6 +10,13 @@
           "password": "Heslo"
         }
       },
+      "confirm": {
+        "title": "Potvrzení účtu jídelny",
+        "description": "Integrace připojí strávníka {name} v jídelně {canteen} (aktuální zůstatek: {balance} {currency}). Chceš pokračovat?",
+        "data": {
+          "confirm": "Připojit tento účet"
+        }
+      },
       "reauth_confirm": {
         "title": "Obnova přihlášení",
         "description": "Přihlášení k jídelně {canteen} ({username}) vypršelo. Zadej nové heslo.",
@@ -19,14 +26,16 @@
       }
     },
     "error": {
-      "invalid_auth": "Jídelna odmítla uživatelské jméno nebo heslo.",
-      "cannot_connect": "Server jídelny neodpověděl. Zkus to znovu později.",
-      "canteen_offline": "Software jídelny je momentálně offline.",
-      "unknown": "Neočekávaná chyba. Zkontroluj protokol Home Assistantu."
+      "invalid_auth": "Jídelna odmítla přihlašovací údaje. Zkontroluj číslo jídelny, uživatelské jméno a heslo na portálu Strava.cz.",
+      "cannot_connect": "Server jídelny neodpověděl. Zkus to znovu později nebo ověř dostupnost portálu Strava.cz.",
+      "canteen_offline": "Software jídelny je momentálně offline. Zkus to znovu později nebo zkontroluj stav na portálu Strava.cz.",
+      "unknown": "Neočekávaná chyba při komunikaci s jídelnou. Zkontroluj protokol Home Assistantu a případně účet na portálu Strava.cz."
     },
     "abort": {
       "already_configured": "Tento účet je už nakonfigurovaný.",
-      "reauth_successful": "Přihlášení bylo obnoveno."
+      "reauth_successful": "Přihlášení bylo obnoveno.",
+      "user_cancelled": "Nastavení účtu bylo zrušeno.",
+      "unknown": "Neočekávaná chyba."
     }
   },
   "options": {
@@ -35,7 +44,12 @@
         "title": "Nastavení Strava.cz",
         "data": {
           "scan_interval": "Interval obnovy",
-          "days_ahead": "Počet dní dopředu"
+          "days_ahead": "Počet dní dopředu",
+          "order_due_hours": "Předstih upozornění na termín",
+          "low_balance_threshold": "Práh nízkého zůstatku"
+        },
+        "data_description": {
+          "low_balance_threshold": "Hodnota 0 upozornění na nízký zůstatek vypne."
         }
       }
     }
@@ -48,6 +62,10 @@
     "cancel_meal": {
       "name": "Zrušit oběd",
       "description": "Zruší objednané hlavní jídlo na zvolený den. Jen pro administrátory."
+    },
+    "change_meal": {
+      "name": "Změnit oběd",
+      "description": "Zruší jedno objednané hlavní jídlo a objedná jiné v jednom požadavku. Jen pro administrátory."
     },
     "refresh": {
       "name": "Obnovit data",
@@ -78,6 +96,9 @@
     "binary_sensor": {
       "order_due": {
         "name": "Blíží se termín objednání"
+      },
+      "low_balance": {
+        "name": "Nízký zůstatek"
       }
     },
     "calendar": {

@@ -8,6 +8,7 @@ from datetime import date
 import pytest
 
 from custom_components.strava_cz.api import (
+    StravaCzApiError,
     StravaCzAuthError,
     StravaCzClient,
     StravaCzConnectionError,
@@ -213,3 +214,74 @@ async def test_logout_clears_session() -> None:
 
     assert not client.is_logged_in
     assert client.calls[-1][0] == "logOut"
+
+
+@pytest.mark.asyncio
+async def test_login_plain_text_is_api_error() -> None:
+    client = FakeClient({"login": [(200, "<html>maintenance</html>")]})
+
+    with pytest.raises(StravaCzApiError):
+        await client.login()
+
+
+@pytest.mark.asyncio
+async def test_http_200_error_envelope_is_auth_error() -> None:
+    body = {"state": "error", "number": 15, "message": "Session expired"}
+    client = FakeClient({"login": [(200, body)]})
+
+    with pytest.raises(StravaCzAuthError) as err:
+        await client.login()
+    assert err.value.code == 15
+
+
+@pytest.mark.asyncio
+async def test_save_orders_reloads_menu_after_session_expiry() -> None:
+    expired = {"state": "error", "number": 15, "message": "Session expired"}
+    login2 = {
+        **LOGIN_RESPONSE,
+        "sid": "TESTSID02",
+        "s5url": "https://s5.example/api",
+    }
+    client = FakeClient(
+        {
+            "login": [(200, LOGIN_RESPONSE), (200, login2)],
+            "objednavky": ok(MENU_RESPONSE),
+            "saveOrders": [(555, expired), (200, {"state": "ok"})],
+        }
+    )
+
+    await client.order(date(2026, 12, 8), "2", 1)
+
+    assert [call[0] for call in client.calls] == [
+        "login",
+        "objednavky",
+        "saveOrders",
+        "login",
+        "objednavky",
+        "saveOrders",
+    ]
+    final_payload = client.calls[-1][1]
+    assert final_payload["sid"] == "TESTSID02"
+    assert final_payload["url"] == "https://s5.example/api"
+    assert "s5url" not in final_payload
+
+
+@pytest.mark.asyncio
+async def test_change_payload_contains_both_rows() -> None:
+    client = FakeClient(
+        {
+            "login": ok(LOGIN_RESPONSE),
+            "objednavky": ok(MENU_RESPONSE),
+            "saveOrders": ok({"state": "ok"}),
+        }
+    )
+    await client.save_orders(
+        [(date(2026, 12, 8), "1", 0), (date(2026, 12, 8), "2", 1)]
+    )
+
+    xml = client.calls[-1][1]["xml"]
+    assert xml.count("&lt;rozpisobjednavek&gt;") == 2
+    assert "&lt;druh&gt;1&lt;/druh&gt;" in xml
+    assert "&lt;druh&gt;2&lt;/druh&gt;" in xml
+    assert "&lt;pocet&gt;0&lt;/pocet&gt;" in xml
+    assert "&lt;pocet&gt;1&lt;/pocet&gt;" in xml

@@ -1,0 +1,8 @@
+# Vlastní karta. Nejprve zkopírujte www/strava-cz-meal-picker.js do
+# /config/www/ a přidejte zdroj /local/strava-cz-meal-picker.js?v=1.
+# Nahraďte entity ID skutečnými ID.
+type: custom:strava-cz-meal-picker
+entity: sensor.stravnik_upcoming_days
+balance_entity: sensor.stravnik_balance
+title: Oběd
+days: 5

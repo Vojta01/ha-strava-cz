@@ -10,6 +10,13 @@
           "password": "Password"
         }
       },
+      "confirm": {
+        "title": "Confirm canteen account",
+        "description": "The integration will connect diner {name} at canteen {canteen} (current balance: {balance} {currency}). Do you want to continue?",
+        "data": {
+          "confirm": "Connect this account"
+        }
+      },
       "reauth_confirm": {
         "title": "Reauthenticate",
         "description": "The login for canteen {canteen} ({username}) expired. Enter the new password.",
@@ -19,14 +26,16 @@
       }
     },
     "error": {
-      "invalid_auth": "The canteen rejected the username or password.",
-      "cannot_connect": "The canteen server did not answer. Try again later.",
-      "canteen_offline": "The canteen software is currently offline.",
-      "unknown": "Unexpected error. Check the Home Assistant log."
+      "invalid_auth": "The canteen rejected the credentials. Verify the canteen number, username, and password on the Strava.cz portal.",
+      "cannot_connect": "The canteen server did not respond. Try again later or check whether the Strava.cz portal is reachable.",
+      "canteen_offline": "The canteen software is currently offline. Try again later or check the status on the Strava.cz portal.",
+      "unknown": "Unexpected error while communicating with the canteen. Check the Home Assistant log and verify your account on the Strava.cz portal."
     },
     "abort": {
       "already_configured": "This account is already configured.",
-      "reauth_successful": "Authentication was restored."
+      "reauth_successful": "Authentication was restored.",
+      "user_cancelled": "Account setup was cancelled.",
+      "unknown": "Unexpected error."
     }
   },
   "options": {
@@ -35,7 +44,12 @@
         "title": "Strava.cz options",
         "data": {
           "scan_interval": "Refresh interval",
-          "days_ahead": "Days ahead"
+          "days_ahead": "Days ahead",
+          "order_due_hours": "Order deadline warning window",
+          "low_balance_threshold": "Low balance threshold"
+        },
+        "data_description": {
+          "low_balance_threshold": "Set to 0 to disable the low-balance alert."
         }
       }
     }
@@ -48,6 +62,10 @@
     "cancel_meal": {
       "name": "Cancel meal",
       "description": "Cancels an ordered main meal for the selected day. Administrators only."
+    },
+    "change_meal": {
+      "name": "Change meal",
+      "description": "Cancels one ordered main meal and orders another in a single request. Administrators only."
     },
     "refresh": {
       "name": "Refresh data",
@@ -78,6 +96,9 @@
     "binary_sensor": {
       "order_due": {
         "name": "Order deadline approaching"
+      },
+      "low_balance": {
+        "name": "Low balance"
       }
     },
     "calendar": {

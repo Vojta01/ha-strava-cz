@@ -85,6 +85,9 @@ class FakeClient:
     async def async_fetch(self) -> MenuSnapshot:
         return self.snapshot
 
+    async def fetch_menu(self) -> MenuSnapshot:
+        return self.snapshot
+
     async def login(self) -> None:
         self.logged_in = True
 
@@ -94,11 +97,15 @@ class FakeClient:
     async def close(self) -> None:
         return None
 
+    async def save_orders(self, items) -> None:
+        for day, kind, count in items:
+            self.orders.append((day, kind, count))
+            menu_day = self.snapshot.day(day)
+            if menu_day is None:
+                continue
+            meal = menu_day.meal_by_kind(kind)
+            if meal is not None:
+                meal.ordered_count = count
+
     async def order(self, day: date, kind: str, count: int = 1) -> None:
-        self.orders.append((day, kind, count))
-        menu_day = self.snapshot.day(day)
-        if menu_day is None:
-            return
-        meal = menu_day.meal_by_kind(kind)
-        if meal is not None:
-            meal.ordered_count = count
+        await self.save_orders([(day, kind, count)])

@@ -1,0 +1,19 @@
+# Upozornění při nízkém zůstatku.
+# Nahraďte entity ID skutečnými ID. Pro mobilní notifikaci změňte akci na
+# notify.mobile_app_<telefon> a ponechte title/message.
+alias: Strava.cz - nízký zůstatek
+description: Upozorní, když zůstatek klesne pod nastavený práh.
+mode: single
+trigger:
+  - platform: state
+    entity_id: binary_sensor.stravnik_low_balance
+    to: "on"
+action:
+  - action: persistent_notification.create
+    data:
+      title: Strava.cz - nízký zůstatek
+      message: >
+        Zůstatek je {{ state_attr('binary_sensor.stravnik_low_balance', 'balance') }} Kč.
+        Práh je {{ state_attr('binary_sensor.stravnik_low_balance', 'threshold') }} Kč.
+        Dobijte účet na https://app.strava.cz.
+      notification_id: strava_cz_low_balance

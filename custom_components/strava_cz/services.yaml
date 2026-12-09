@@ -10,7 +10,7 @@ order_meal:
         date:
     kind:
       name: Druh jídla
-      description: Kód jídla z jídelníčku (1, 2, nebo 3).
+      description: Kód hlavního jídla z jídelníčku (1, 2, nebo 3). Název objednaného jídla se vrátí v odpovědi služby.
       required: true
       selector:
         select:
@@ -29,7 +29,8 @@ order_meal:
       description: Identifikátor účtu. Povinný jen při více účtech.
       required: false
       selector:
-        text:
+        config_entry:
+          integration: strava_cz
 
 cancel_meal:
   name: Zrušit oběd
@@ -62,7 +63,52 @@ cancel_meal:
       description: Identifikátor účtu. Povinný jen při více účtech.
       required: false
       selector:
-        text:
+        config_entry:
+          integration: strava_cz
+
+change_meal:
+  name: Změnit oběd
+  description: Zruší jedno objednané hlavní jídlo a objedná jiné v jednom požadavku. Jen pro administrátory.
+  fields:
+    date:
+      name: Datum
+      description: Den, pro který se má oběd změnit.
+      required: true
+      selector:
+        date:
+    from_kind:
+      name: Původní druh jídla
+      description: Kód objednaného hlavního jídla ke zrušení (1, 2, nebo 3).
+      required: true
+      selector:
+        select:
+          options:
+            - "1"
+            - "2"
+            - "3"
+    to_kind:
+      name: Nový druh jídla
+      description: Kód nového hlavního jídla k objednání (1, 2, nebo 3). Název jídla se vrátí v odpovědi služby.
+      required: true
+      selector:
+        select:
+          options:
+            - "1"
+            - "2"
+            - "3"
+    confirm:
+      name: Potvrzení
+      description: Musí být zapnuto. Bez potvrzení se nic nezmění.
+      required: true
+      selector:
+        boolean:
+    entry_id:
+      name: Účet
+      description: Identifikátor účtu. Povinný jen při více účtech.
+      required: false
+      selector:
+        config_entry:
+          integration: strava_cz
 
 refresh:
   name: Obnovit data
@@ -73,4 +119,5 @@ refresh:
       description: Identifikátor účtu. Povinný jen při více účtech.
       required: false
       selector:
-        text:
+        config_entry:
+          integration: strava_cz
