@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the Strava.cz integration without HACS and restart the core.
+# Install the Strava.cz integration manually and restart the core.
 # Run inside the "Advanced SSH & Web Terminal" add-on:
 #   curl -fsSL https://raw.githubusercontent.com/Vojta01/ha-strava-cz/main/scripts/install_integration.sh | bash
 set -euo pipefail

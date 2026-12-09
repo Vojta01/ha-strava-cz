@@ -1,36 +1,30 @@
 # Strava.cz pro Home Assistant
 
 [![CI](https://github.com/Vojta01/ha-strava-cz/actions/workflows/ci.yml/badge.svg)](https://github.com/Vojta01/ha-strava-cz/actions/workflows/ci.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
 
 Neoficiální integrace školní jídelny Strava.cz pro Home Assistant. Zobrazuje zůstatek, jídelníček a termíny objednávek. Umožňuje také objednat nebo zrušit hlavní jídlo. Doména integrace je `strava_cz`.
 
 ## Instalace
 
-Vyžadován je Home Assistant 2025.1.0 nebo novější. Pro instalaci přes HACS je potřeba mít HACS již nainstalovaný.
+Integrace vyžaduje Home Assistant 2025.1.0 nebo novější. Od verze Home Assistantu 2026.11 ji nainstalujte přes **Marketplace**. Marketplace je součástí Home Assistantu, není potřeba nic doinstalovávat.
 
-Pokud HACS ještě nemáte, spusťte v add-onu **Advanced SSH & Web Terminal** jeden příkaz:
+### Marketplace
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/Vojta01/ha-strava-cz/main/scripts/install_hacs.sh | bash
-```
+1. Otevřete **Nastavení → Marketplace**.
+2. Při prvním otevření přijměte varování o komunitním obsahu.
+3. Klikněte na **Přidat z odkazu**.
+4. Zadejte `https://github.com/Vojta01/ha-strava-cz` a zvolte typ **Integration**.
+5. Klikněte na **Přidat** a potom na **Instalovat**.
+6. Pokud Home Assistant vyzve k restartu, restartujte ho.
+7. Otevřete **Nastavení → Zařízení a služby → Přidat integraci** a vyhledejte **Strava.cz školní jídelna**.
 
-Skript stáhne HACS, nainstaluje ho do `/config/custom_components/hacs` a restartuje Home Assistant.
-
-### HACS: vlastní repozitář
-
-1. V HACS otevřete nabídku **Vlastní repozitáře**.
-2. Přidejte URL repozitáře `https://github.com/vojta01/ha-strava-cz` a zvolte kategorii **Integration**.
-3. Vyhledejte a nainstalujte integraci **Strava.cz školní jídelna**.
-4. Restartujte Home Assistant.
-
-Repozitář má v `hacs.json` nastaveno `content_in_root: false`. Soubory integrace jsou ve složce `custom_components/strava_cz`.
+Marketplace čte soubor `hacs.json` z kořene repozitáře. Soubory integrace jsou ve složce `custom_components/strava_cz`.
 
 ### Ruční instalace
 
 Zkopírujte složku `custom_components/strava_cz` z repozitáře do `/config/custom_components/`. Výsledná cesta musí být `/config/custom_components/strava_cz/`. Poté restartujte Home Assistant.
 
-Bez HACS to jde i jedním příkazem v add-onu **Advanced SSH & Web Terminal**:
+Ruční instalaci lze provést i jedním příkazem v add-onu **Advanced SSH & Web Terminal**:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Vojta01/ha-strava-cz/main/scripts/install_integration.sh | bash
@@ -175,7 +169,7 @@ An unofficial Home Assistant integration for Strava.cz canteens using the S4 bac
 
 ### Installation
 
-In HACS, add `https://github.com/vojta01/ha-strava-cz` as a custom repository in the **Integration** category, install it, and restart Home Assistant. Alternatively, copy `custom_components/strava_cz` to `/config/custom_components/` and restart. Add the integration through the Home Assistant UI using the canteen number, username and password. Credentials are stored in the config entry.
+On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, accept the community content warning, choose **Add from link**, enter `https://github.com/Vojta01/ha-strava-cz`, select **Integration**, install it, and restart Home Assistant if prompted. On older versions, copy `custom_components/strava_cz` to `/config/custom_components/` and restart. Then add the integration through the Home Assistant UI using the canteen number, username and password. Credentials are stored in the config entry.
 
 ### Entities
 
