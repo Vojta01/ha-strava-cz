@@ -158,6 +158,10 @@ cards:
 - Stav objednávky a termíny si v případě pochybností ověřte přímo na portálu. Integrace nemůže zaručit dostupnost jídelny ani přijetí změny.
 - Diagnostika začerňuje heslo, ale může obsahovat uživatelské jméno, jméno strávníka, údaje o jídelně, zůstatek a jídelníček. Před sdílením ji zkontrolujte a odstraňte osobní údaje. Nezveřejňujte skutečné jídelníčky se jménem dítěte.
 
+## Changelog
+
+Všechny změny a nové verze jsou v souboru [CHANGELOG.md](CHANGELOG.md). GitHub release u každé verze obsahuje stejný seznam změn.
+
 ## Licence
 
 [MIT](LICENSE). Copyright (c) 2026 Vojtěch Marvan.
