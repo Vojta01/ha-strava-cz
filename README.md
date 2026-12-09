@@ -48,6 +48,7 @@ Uvedená ID jsou příklady. V ukázkách je `stravnik` název zařízení, tedy
 | `sensor.stravnik_today_meal` | Dnešní hlavní jídlo a stav objednávky. Atribut `menu` obsahuje nabídku dne. |
 | `sensor.stravnik_next_meal` | Jídlo na nejbližší další den v načteném jídelníčku. Pokud se ten den nevaří, zobrazí se příslušný stav. |
 | `sensor.stravnik_unordered_days` | Počet dní bez objednaného hlavního jídla, které lze ještě objednat. Atribut `days` obsahuje jejich data. |
+| `sensor.stravnik_upcoming_days` | Přehled následujících dnů. Atribut `days` obsahuje datum, den v týdnu, objednané jídlo a nabídku. |
 | `sensor.stravnik_next_deadline` | Nejbližší termín objednání pro neobjednaný den; typ časové razítko. Bez známého termínu nemá hodnotu. |
 | `binary_sensor.stravnik_order_due` | Senzor typu `problem`. Je `on`, když u neobjednaného dne nastane známý termín objednání do 48 hodin. |
 | `calendar.stravnik_menu` | Jídelníček jako celodenní události. Jedna událost odpovídá jednomu dni v načteném jídelníčku, včetně případných dní, kdy se nevaří. |

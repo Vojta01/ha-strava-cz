@@ -101,6 +101,15 @@ async def test_sensor_states(hass: HomeAssistant, monkeypatch) -> None:
     unordered = hass.states.get(unordered_id)
     assert int(unordered.state) == 1
 
+    upcoming_id = _entity_id(hass, entry, "sensor", "upcoming_days")
+    upcoming = hass.states.get(upcoming_id)
+    assert int(upcoming.state) >= 1
+    days = upcoming.attributes["days"]
+    assert days
+    assert days[0]["date"]
+    assert days[0]["weekday"]
+    assert "ordered" in days[0]
+
     due_id = _entity_id(hass, entry, "binary_sensor", "order_due")
     due = hass.states.get(due_id)
     assert due.state == "off"

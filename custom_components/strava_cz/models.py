@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from .const import KIND_LABELS, MAIN_KINDS, PLACEHOLDER_NAMES
+from .const import KIND_LABELS, MAIN_KINDS, PLACEHOLDER_NAMES, WEEKDAYS_CS
 
 
 @dataclass(slots=True, frozen=True)
@@ -126,9 +126,20 @@ class Day:
         return None
 
     def as_dict(self) -> dict:
+        ordered = self.ordered_main
         return {
             "date": self.date.isoformat(),
+            "weekday": WEEKDAYS_CS[self.date.weekday()],
             "is_school_day": self.is_school_day,
+            "ordered": (
+                {
+                    "kind": ordered.kind,
+                    "label": ordered.label,
+                    "name": ordered.name,
+                }
+                if ordered is not None
+                else None
+            ),
             "meals": [meal.as_dict() for meal in self.meals],
         }
 

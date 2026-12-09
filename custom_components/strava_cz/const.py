@@ -41,6 +41,16 @@ KIND_LABELS = {
     "3": "Oběd 3",
 }
 
+WEEKDAYS_CS = (
+    "pondělí",
+    "úterý",
+    "středa",
+    "čtvrtek",
+    "pátek",
+    "sobota",
+    "neděle",
+)
+
 PLACEHOLDER_NAMES = {
     "nevaří se",
     "nevarime",

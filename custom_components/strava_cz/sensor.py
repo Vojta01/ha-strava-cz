@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -35,6 +35,7 @@ async def async_setup_entry(
             MealSensor(coordinator, "next"),
             UnorderedDaysSensor(coordinator),
             NextDeadlineSensor(coordinator),
+            UpcomingDaysSensor(coordinator),
         ]
     )
 
@@ -229,4 +230,36 @@ class NextDeadlineSensor(StravaCzEntity, SensorEntity):
                     dt_util.now(), self.coordinator.days_ahead
                 )
             ),
+        }
+
+
+class UpcomingDaysSensor(StravaCzEntity, SensorEntity):
+    """Upcoming menu days with the ordered main meal."""
+
+    _attr_translation_key = "upcoming_days"
+    _attr_icon = "mdi:calendar-month"
+    _attr_native_unit_of_measurement = "dní"
+
+    def __init__(self, coordinator: StravaCzCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_upcoming_days"
+
+    def _days(self) -> list[Day]:
+        now = dt_util.now()
+        limit = now.date() + timedelta(days=self.coordinator.days_ahead)
+        return [
+            day
+            for day in self.snapshot.upcoming(now)
+            if day.date <= limit
+        ]
+
+    @property
+    def native_value(self) -> int:
+        return len(self._days())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "days": [day.as_dict() for day in self._days()],
+            "days_ahead": self.coordinator.days_ahead,
         }
