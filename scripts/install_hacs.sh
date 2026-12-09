@@ -27,16 +27,27 @@ rm -rf "$TMP"
 mkdir -p "$TMP"
 unzip -q "$ZIP" -d "$TMP"
 
-if [ ! -f "$TMP/hacs/manifest.json" ]; then
-  echo "ERROR: the archive does not contain hacs/manifest.json"
+# Older HACS archives wrapped the files in hacs/. Current archives have
+# manifest.json at the root. Accept both layouts.
+SRC="$TMP/hacs"
+if [ ! -f "$SRC/manifest.json" ]; then
+  SRC="$TMP"
+fi
+if [ ! -f "$SRC/manifest.json" ]; then
+  echo "ERROR: the archive does not contain manifest.json"
   exit 1
 fi
 
-mkdir -p "$CONFIG_DIR/custom_components"
-rm -rf "$CONFIG_DIR/custom_components/hacs"
-cp -a "$TMP/hacs" "$CONFIG_DIR/custom_components/hacs"
+DEST="$CONFIG_DIR/custom_components/hacs"
+rm -rf "$DEST"
+mkdir -p "$DEST"
+cp -a "$SRC/." "$DEST/"
 
-echo "HACS files installed in $CONFIG_DIR/custom_components/hacs"
-echo "restarting Home Assistant core"
-ha core restart
+echo "HACS files installed in $DEST"
+if command -v ha >/dev/null 2>&1; then
+  echo "restarting Home Assistant core"
+  ha core restart
+else
+  echo "ha CLI not found, restart Home Assistant manually"
+fi
 echo "done. Open Settings -> Devices & services -> Add integration -> HACS."
