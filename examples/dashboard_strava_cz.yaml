@@ -1,0 +1,38 @@
+# Vložte jako kartu typu Manual. Nahraďte entity_id skutečnými ID.
+type: vertical-stack
+cards:
+  - type: markdown
+    title: Školní jídelna
+    content: |
+      **Zůstatek:** {{ states('sensor.stravnik_balance') }} Kč
+
+      **Dnes:** {{ states('sensor.stravnik_today_meal') }}
+
+      **Další den:** {{ states('sensor.stravnik_next_meal') }}
+
+      **Neobjednané dny:** {{ states('sensor.stravnik_unordered_days') }}
+
+      {% if is_state('binary_sensor.stravnik_low_balance', 'on') %}
+      ⚠️ **Nízký zůstatek.** Dobijte účet na https://app.strava.cz.
+      {% endif %}
+
+  - type: markdown
+    title: Objednáno na následující dny
+    content: |
+      | Datum | Den | Objednáno |
+      | --- | --- | --- |
+      {% for d in state_attr('sensor.stravnik_upcoming_days', 'days') or [] %}
+      | {{ d.date }} | {{ d.weekday }} | {% if d.ordered %}{{ d.ordered.label }}: {{ d.ordered.name }}{% else %}—{% endif %} |
+      {% endfor %}
+
+  - type: calendar
+    title: Jídelníček
+    entities:
+      - calendar.stravnik_menu
+    initial_view: listWeek
+
+  - type: entities
+    title: Změna objednávky
+    entities:
+      - entity: script.stravnik_upravit_objednavku
+        name: Upravit objednávku

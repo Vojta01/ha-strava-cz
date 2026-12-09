@@ -18,10 +18,13 @@ from homeassistant.helpers.service import async_register_admin_service
 from .const import (
     ATTR_CONFIRM,
     ATTR_DATE,
+    ATTR_FROM_KIND,
     ATTR_KIND,
+    ATTR_TO_KIND,
     DOMAIN,
     MAIN_KINDS,
     SERVICE_CANCEL_MEAL,
+    SERVICE_CHANGE_MEAL,
     SERVICE_ORDER_MEAL,
     SERVICE_REFRESH,
 )
@@ -42,6 +45,16 @@ _MEAL_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_DATE): cv.date,
         vol.Required(ATTR_KIND): vol.In(MAIN_KINDS),
+        vol.Required(ATTR_CONFIRM): cv.boolean,
+        vol.Optional("entry_id"): cv.string,
+    }
+)
+
+_CHANGE_MEAL_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_DATE): cv.date,
+        vol.Required(ATTR_FROM_KIND): vol.In(MAIN_KINDS),
+        vol.Required(ATTR_TO_KIND): vol.In(MAIN_KINDS),
         vol.Required(ATTR_CONFIRM): cv.boolean,
         vol.Optional("entry_id"): cv.string,
     }
@@ -70,7 +83,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: StravaCzConfigEntry) -> 
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = StravaCzRuntimeData(coordinator=coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     return True
 
 
@@ -79,19 +91,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: StravaCzConfigEntry) ->
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def _async_reload_entry(
-    hass: HomeAssistant, entry: StravaCzConfigEntry
-) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
-
-
 def _get_coordinator(hass: HomeAssistant, entry_id: str | None) -> StravaCzCoordinator:
     entries = hass.config_entries.async_entries(DOMAIN)
     if entry_id:
         for entry in entries:
             if entry.entry_id == entry_id:
                 return _loaded_coordinator(entry)
-        raise HomeAssistantError(f"Config entry {entry_id} was not found")
+        raise HomeAssistantError(f"Účet jídelny {entry_id} nebyl nalezen.")
     loaded = [
         entry for entry in entries if entry.state is ConfigEntryState.LOADED
     ]
@@ -100,23 +106,30 @@ def _get_coordinator(hass: HomeAssistant, entry_id: str | None) -> StravaCzCoord
     if len(entries) == 1:
         return _loaded_coordinator(entries[0])
     raise HomeAssistantError(
-        "More canteen accounts are configured. Pass entry_id in the service call."
+        "Je nastaveno více účtů jídelny. Zadejte entry_id ve volání služby."
     )
 
 
 def _loaded_coordinator(entry: ConfigEntry) -> StravaCzCoordinator:
     runtime = getattr(entry, "runtime_data", None)
     if runtime is None:
-        raise HomeAssistantError("The canteen account is not loaded")
+        raise HomeAssistantError(
+            "Účet jídelny není načtený. Zkontrolujte integraci v Nastavení → Zařízení a služby."
+        )
     return runtime.coordinator
 
 
 def _check_confirm(call: ServiceCall) -> None:
     if call.data.get(ATTR_CONFIRM) is not True:
         raise HomeAssistantError(
-            "Set confirm: true in the service call. The canteen will not change "
-            "without an explicit confirmation."
+            "Nastavte confirm: true. Jídelna bez výslovného potvrzení nic nezmění."
         )
+
+
+def _meal_name(snapshot: MenuSnapshot, day: date, kind: str) -> str | None:
+    menu_day = snapshot.day(day)
+    meal = menu_day.meal_by_kind(kind) if menu_day else None
+    return meal.name if meal else None
 
 
 def _register_services(hass: HomeAssistant) -> None:
@@ -132,6 +145,7 @@ def _register_services(hass: HomeAssistant) -> None:
         return {
             "date": day.isoformat(),
             "kind": kind,
+            "meal": _meal_name(snapshot, day, kind),
             "count": count,
             "balance": snapshot.account.balance,
             "currency": snapshot.account.currency,
@@ -142,6 +156,25 @@ def _register_services(hass: HomeAssistant) -> None:
 
     async def _cancel_meal(call: ServiceCall) -> dict[str, Any]:
         return await _set_meal(call, 0)
+
+    async def _change_meal(call: ServiceCall) -> dict[str, Any]:
+        _check_confirm(call)
+        day: date = call.data[ATTR_DATE]
+        from_kind: str = call.data[ATTR_FROM_KIND]
+        to_kind: str = call.data[ATTR_TO_KIND]
+        coordinator = _get_coordinator(hass, call.data.get("entry_id"))
+        snapshot: MenuSnapshot = await coordinator.async_change_meal(
+            day, from_kind, to_kind
+        )
+        return {
+            "date": day.isoformat(),
+            "from_kind": from_kind,
+            "from_meal": _meal_name(snapshot, day, from_kind),
+            "to_kind": to_kind,
+            "to_meal": _meal_name(snapshot, day, to_kind),
+            "balance": snapshot.account.balance,
+            "currency": snapshot.account.currency,
+        }
 
     async def _refresh(call: ServiceCall) -> None:
         coordinator = _get_coordinator(hass, call.data.get("entry_id"))
@@ -161,6 +194,14 @@ def _register_services(hass: HomeAssistant) -> None:
         SERVICE_CANCEL_MEAL,
         _cancel_meal,
         schema=_MEAL_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        SERVICE_CHANGE_MEAL,
+        _change_meal,
+        schema=_CHANGE_MEAL_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(

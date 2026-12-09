@@ -1,6 +1,6 @@
 [project]
 name = "ha-strava-cz"
-version = "0.2.0"
+version = "0.2.1"
 description = "Home Assistant integration for the Czech Strava.cz school canteen portal"
 readme = "README.md"
 requires-python = ">=3.14"

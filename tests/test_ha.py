@@ -27,11 +27,14 @@ from custom_components.strava_cz.api import StravaCzAuthError
 from custom_components.strava_cz.const import (
     CONF_CANTEEN,
     CONF_DAYS_AHEAD,
+    CONF_LOW_BALANCE_THRESHOLD,
+    CONF_ORDER_DUE_HOURS,
     CONF_PASSWORD,
     CONF_SCAN_INTERVAL,
     CONF_USERNAME,
     DOMAIN,
     SERVICE_CANCEL_MEAL,
+    SERVICE_CHANGE_MEAL,
     SERVICE_ORDER_MEAL,
 )
 from custom_components.strava_cz.coordinator import (
@@ -174,6 +177,135 @@ async def test_order_and_cancel_service(hass: HomeAssistant, monkeypatch) -> Non
 
 
 @pytest.mark.asyncio
+async def test_order_service_returns_meal_name(hass: HomeAssistant, monkeypatch) -> None:
+    _entry, _fake = await _setup_entry(
+        hass, monkeypatch, make_snapshot(unordered_day=True)
+    )
+    target = date.today() + timedelta(days=2)
+
+    response = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_ORDER_MEAL,
+        {"date": target.isoformat(), "kind": "1", "confirm": True},
+        blocking=True,
+        return_response=True,
+    )
+
+    assert response["meal"] == "Kuře na paprice, těstoviny"
+    assert response["balance"] == 84.0
+
+
+@pytest.mark.asyncio
+async def test_order_already_ordered_is_noop(hass: HomeAssistant, monkeypatch) -> None:
+    _entry, fake = await _setup_entry(hass, monkeypatch, make_snapshot())
+    target = date.today() + timedelta(days=1)
+
+    response = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_ORDER_MEAL,
+        {"date": target.isoformat(), "kind": "1", "confirm": True},
+        blocking=True,
+        return_response=True,
+    )
+
+    assert response["count"] == 1
+    assert fake.orders == []
+
+
+@pytest.mark.asyncio
+async def test_order_rejects_another_main_meal(hass: HomeAssistant, monkeypatch) -> None:
+    _entry, fake = await _setup_entry(
+        hass, monkeypatch, make_snapshot(unordered_day=False)
+    )
+    target = date.today() + timedelta(days=1)
+
+    with pytest.raises(HomeAssistantError, match="už je objednané"):
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_ORDER_MEAL,
+            {"date": target.isoformat(), "kind": "2", "confirm": True},
+            blocking=True,
+        )
+
+    assert fake.orders == []
+
+
+@pytest.mark.asyncio
+async def test_change_meal_service(hass: HomeAssistant, monkeypatch) -> None:
+    _entry, fake = await _setup_entry(hass, monkeypatch, make_snapshot())
+    target = date.today() + timedelta(days=1)
+
+    response = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_CHANGE_MEAL,
+        {
+            "date": target.isoformat(),
+            "from_kind": "1",
+            "to_kind": "2",
+            "confirm": True,
+        },
+        blocking=True,
+        return_response=True,
+    )
+
+    assert response["from_meal"] == "Vepřové na houbách, rýže"
+    assert response["to_meal"] == "Špagety se sýrovou omáčkou"
+    assert fake.orders == [(target, "1", 0), (target, "2", 1)]
+
+
+@pytest.mark.asyncio
+async def test_low_balance_binary_sensor(hass: HomeAssistant, monkeypatch) -> None:
+    entry, _ = await _setup_entry(hass, monkeypatch, make_snapshot())
+    low_id = _entity_id(hass, entry, "binary_sensor", "low_balance")
+    state = hass.states.get(low_id)
+
+    assert state.state == "on"
+    assert state.attributes["balance"] == 84.0
+    assert state.attributes["threshold"] == 100.0
+
+
+@pytest.mark.asyncio
+async def test_options_flow_updates_entry(hass: HomeAssistant, monkeypatch) -> None:
+    entry, _ = await _setup_entry(hass, monkeypatch, make_snapshot())
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            CONF_SCAN_INTERVAL: 45,
+            CONF_DAYS_AHEAD: 14,
+            CONF_ORDER_DUE_HOURS: 24,
+            CONF_LOW_BALANCE_THRESHOLD: 50,
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_ORDER_DUE_HOURS] == 24
+    assert entry.options[CONF_LOW_BALANCE_THRESHOLD] == 50
+
+
+@pytest.mark.asyncio
+async def test_calendar_range_is_half_open(hass: HomeAssistant, monkeypatch) -> None:
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.strava_cz.calendar import StravaCzCalendar
+
+    entry, _ = await _setup_entry(hass, monkeypatch, make_snapshot())
+    target = date.today() + timedelta(days=1)
+    start = dt_util.start_of_local_day(target)
+    end = start + timedelta(days=1)
+
+    calendar = StravaCzCalendar(entry.runtime_data.coordinator)
+    events = await calendar.async_get_events(hass, start, end)
+
+    assert len(events) == 1
+    assert events[0].start == target
+
+
+@pytest.mark.asyncio
 async def test_config_flow_creates_entry(hass: HomeAssistant) -> None:
     snapshot = make_snapshot()
     result = await hass.config_entries.flow.async_init(
@@ -188,15 +320,49 @@ async def test_config_flow_creates_entry(hass: HomeAssistant) -> None:
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
-                CONF_CANTEEN: "7700",
-                CONF_USERNAME: "test.user",
+                CONF_CANTEEN: " 7700 ",
+                CONF_USERNAME: " test.user ",
                 CONF_PASSWORD: "secret",
             },
+        )
+
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == "confirm"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"confirm": True}
         )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"].startswith("Testovací Strávník")
     assert result["data"][CONF_CANTEEN] == "7700"
+    assert result["data"][CONF_USERNAME] == "test.user"
+
+
+@pytest.mark.asyncio
+async def test_config_flow_cancel_confirm_creates_no_entry(hass: HomeAssistant) -> None:
+    snapshot = make_snapshot()
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    with patch(
+        "custom_components.strava_cz.api.StravaCzClient.async_fetch",
+        new=AsyncMock(return_value=snapshot),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_CANTEEN: "7700",
+                CONF_USERNAME: "test.user",
+                CONF_PASSWORD: "secret",
+            },
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"confirm": False}
+        )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "user_cancelled"
+    assert not hass.config_entries.async_entries(DOMAIN)
 
 
 @pytest.mark.asyncio

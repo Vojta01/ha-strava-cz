@@ -1,0 +1,36 @@
+blueprint:
+  name: Strava.cz - blíží se termín objednání
+  description: Upozorní, když senzor termínu objednání přejde do stavu on.
+  domain: automation
+  input:
+    order_due_entity:
+      name: Senzor termínu objednání
+      selector:
+        entity:
+          domain: binary_sensor
+    notify_service:
+      name: Notifikační služba
+      description: Například notify.mobile_app_telefon nebo notify.persistent_notification.
+      selector:
+        text:
+    notification_title:
+      name: Titulek
+      default: Strava.cz - blíží se termín objednání
+      selector:
+        text:
+
+trigger:
+  - trigger: state
+    entity_id: !input order_due_entity
+    to: "on"
+
+action:
+  - action: !input notify_service
+    data:
+      title: !input notification_title
+      message: >-
+        Neobjednané dny: {{ trigger.to_state.attributes.days | join(', ') }}.
+        Termíny: {{ trigger.to_state.attributes.deadlines | join(', ') }}.
+        Objednejte na https://app.strava.cz.
+
+mode: single

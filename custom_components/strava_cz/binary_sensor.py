@@ -14,7 +14,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import ORDER_DUE_HOURS
 from .coordinator import StravaCzCoordinator
 from .sensor import StravaCzEntity
 
@@ -25,7 +24,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: StravaCzCoordinator = entry.runtime_data.coordinator
-    async_add_entities([OrderDueBinarySensor(coordinator)])
+    async_add_entities(
+        [
+            OrderDueBinarySensor(coordinator),
+            LowBalanceBinarySensor(coordinator),
+        ]
+    )
 
 
 class OrderDueBinarySensor(StravaCzEntity, BinarySensorEntity):
@@ -40,7 +44,7 @@ class OrderDueBinarySensor(StravaCzEntity, BinarySensorEntity):
 
     def _due_days(self) -> list[tuple[str, str | None]]:
         now = dt_util.now()
-        limit = now + timedelta(hours=ORDER_DUE_HOURS)
+        limit = now + timedelta(hours=self.coordinator.order_due_hours)
         result: list[tuple[str, str | None]] = []
         for day in self.coordinator.data.unordered_days(
             now, self.coordinator.days_ahead
@@ -66,5 +70,30 @@ class OrderDueBinarySensor(StravaCzEntity, BinarySensorEntity):
         return {
             "days": [item[0] for item in due],
             "deadlines": [item[1] for item in due],
-            "window_hours": ORDER_DUE_HOURS,
+            "window_hours": self.coordinator.order_due_hours,
+        }
+
+
+class LowBalanceBinarySensor(StravaCzEntity, BinarySensorEntity):
+    """On when the canteen account balance is below the configured threshold."""
+
+    _attr_translation_key = "low_balance"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, coordinator: StravaCzCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_low_balance"
+
+    @property
+    def is_on(self) -> bool:
+        threshold = self.coordinator.low_balance_threshold
+        return threshold > 0 and self.snapshot.account.balance < threshold
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        account = self.snapshot.account
+        return {
+            "balance": round(account.balance, 2),
+            "threshold": self.coordinator.low_balance_threshold,
+            "currency": account.currency,
         }

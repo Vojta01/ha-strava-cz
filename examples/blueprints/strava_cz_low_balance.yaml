@@ -1,0 +1,36 @@
+blueprint:
+  name: Strava.cz - nízký zůstatek
+  description: Upozorní, když senzor nízkého zůstatku přejde do stavu on.
+  domain: automation
+  input:
+    low_balance_entity:
+      name: Senzor nízkého zůstatku
+      selector:
+        entity:
+          domain: binary_sensor
+    notify_service:
+      name: Notifikační služba
+      description: Například notify.mobile_app_telefon nebo notify.persistent_notification.
+      selector:
+        text:
+    notification_title:
+      name: Titulek
+      default: Strava.cz - nízký zůstatek
+      selector:
+        text:
+
+trigger:
+  - trigger: state
+    entity_id: !input low_balance_entity
+    to: "on"
+
+action:
+  - action: !input notify_service
+    data:
+      title: !input notification_title
+      message: >-
+        Zůstatek je {{ trigger.to_state.attributes.balance }} Kč.
+        Práh je {{ trigger.to_state.attributes.threshold }} Kč.
+        Dobijte účet na https://app.strava.cz.
+
+mode: single

@@ -38,6 +38,8 @@ Přihlašovací údaje se ukládají do konfiguračního záznamu Home Assistant
 
 Výchozí interval načítání je 30 minut. Výchozí rozsah pro přehled neobjednaných dní a termínů je 21 dní dopředu.
 
+V **Nastavení → Zařízení a služby → Strava.cz → Konfigurovat** lze změnit interval načítání, počet dní dopředu, předstih upozornění na termín objednání a práh nízkého zůstatku. Změna se projeví po automatickém obnovení integrace. U práhu nízkého zůstatku hodnota `0` upozornění vypne.
+
 ## Entity
 
 Uvedená ID jsou příklady. V ukázkách je `stravnik` název zařízení, tedy jméno strávníka. Home Assistant může vytvořit jiná ID podle názvu zařízení, jazyka nebo dalších účtů. Před použitím příkladů ověřte skutečná ID v **Nástrojích pro vývojáře → Stavy** a případně je upravte.
@@ -50,7 +52,8 @@ Uvedená ID jsou příklady. V ukázkách je `stravnik` název zařízení, tedy
 | `sensor.stravnik_unordered_days` | Počet dní bez objednaného hlavního jídla, které lze ještě objednat. Atribut `days` obsahuje jejich data. |
 | `sensor.stravnik_upcoming_days` | Přehled následujících dnů. Atribut `days` obsahuje datum, den v týdnu, objednané jídlo a nabídku. |
 | `sensor.stravnik_next_deadline` | Nejbližší termín objednání pro neobjednaný den; typ časové razítko. Bez známého termínu nemá hodnotu. |
-| `binary_sensor.stravnik_order_due` | Senzor typu `problem`. Je `on`, když u neobjednaného dne nastane známý termín objednání do 48 hodin. |
+| `binary_sensor.stravnik_order_due` | Senzor typu `problem`. Je `on`, když u neobjednaného dne nastane známý termín objednání v nastaveném předstihu. Výchozí předstih je 48 hodin. |
+| `binary_sensor.stravnik_low_balance` | Senzor typu `problem`. Je `on`, když zůstatek klesne pod nastavený práh. Výchozí práh je 100 Kč; hodnota `0` upozornění vypne. |
 | `calendar.stravnik_menu` | Jídelníček jako celodenní události. Jedna událost odpovídá jednomu dni v načteném jídelníčku, včetně případných dní, kdy se nevaří. |
 
 Senzory jídel a kalendář upřednostňují objednané hlavní jídlo. Pokud žádné není objednáno, vyberou dostupné jídlo k objednání nebo první hlavní jídlo z nabídky. Stav senzoru proto sám o sobě neznamená, že je jídlo objednané.
@@ -63,9 +66,10 @@ Služby lze volat v **Nástrojích pro vývojáře → Akce** nebo z automatizac
 | --- | --- | --- |
 | `strava_cz.order_meal` | Objedná hlavní jídlo. Jen pro administrátory. | `date`, `kind`, `confirm`; volitelně `entry_id` |
 | `strava_cz.cancel_meal` | Zruší objednané hlavní jídlo. Jen pro administrátory. | `date`, `kind`, `confirm`; volitelně `entry_id` |
+| `strava_cz.change_meal` | Zruší jedno objednané hlavní jídlo a objedná jiné v jednom požadavku. Jen pro administrátory. | `date`, `from_kind`, `to_kind`, `confirm`; volitelně `entry_id` |
 | `strava_cz.refresh` | Požádá o okamžitou obnovu dat. | Volitelně `entry_id` |
 
-U objednání a zrušení je `date` datum ve formátu `YYYY-MM-DD`, `kind` je řetězec `"1"`, `"2"` nebo `"3"` a `confirm` musí být `true`. Při více načtených účtech zadejte `entry_id` příslušného konfiguračního záznamu; při jediném účtu ho lze vynechat. Jídlo musí být v načteném jídelníčku a musí být možné ho objednat nebo zrušit podle termínů a omezení jídelny.
+U objednání a zrušení je `date` datum ve formátu `YYYY-MM-DD`, `kind` je řetězec `"1"`, `"2"` nebo `"3"` a `confirm` musí být `true`. Služba `change_meal` místo `kind` používá `from_kind` a `to_kind`. Při více načtených účtech zadejte `entry_id` příslušného konfiguračního záznamu; při jediném účtu ho lze vynechat. Jídlo musí být v načteném jídelníčku a musí být možné ho objednat nebo zrušit podle termínů a omezení jídelny.
 
 Následující příklady volání služeb použijte v editoru YAML akce. Datum a druh jídla před použitím změňte. Jde o skutečné zápisové akce, nikoli o simulaci.
 
@@ -90,6 +94,17 @@ data:
 ```
 
 ```yaml
+# Změna oběda: zruší druh 1 a objedná druh 2 v jednom požadavku
+service: strava_cz.change_meal
+data:
+  date: "2027-01-11"
+  from_kind: "1"
+  to_kind: "2"
+  confirm: true
+  # entry_id: "identifikator_konfiguracniho_zaznamu"
+```
+
+```yaml
 # Okamžitá obnova
 service: strava_cz.refresh
 data: {}
@@ -97,7 +112,7 @@ data: {}
 
 ## Automatizace
 
-Příklady vytvářejí trvalá oznámení v Home Assistantu. Vložte je jako jednotlivé automatizace v editoru YAML a upravte ID entit podle své instalace.
+Příklady vytvářejí trvalá oznámení v Home Assistantu. Vložte je jako jednotlivé automatizace v editoru YAML a upravte ID entit podle své instalace. Hotové soubory jsou ve složce [`examples`](examples/): `automation_order_due.yaml`, `automation_low_balance.yaml` a dva blueprinty ve `examples/blueprints/`.
 
 ### Upozornění na blížící se termín
 
@@ -112,6 +127,21 @@ actions:
     data:
       title: Objednávka oběda
       message: Zkontrolujte neobjednané dny. Blíží se termín objednání.
+```
+
+### Upozornění na nízký zůstatek
+
+```yaml
+alias: Strava.cz - nízký zůstatek
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.stravnik_low_balance
+    to: "on"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Nízký zůstatek v jídelně
+      message: "Zůstatek je {{ state_attr('binary_sensor.stravnik_low_balance', 'balance') }} Kč. Dobijte účet na https://app.strava.cz."
 ```
 
 ### Ranní přehled jídelníčku
@@ -130,7 +160,7 @@ actions:
 
 ## Dashboard
 
-V editoru dashboardu přidejte následující YAML jako kartu. Jde o jednoduchý příklad bez obrázků. ID entit nahraďte skutečnými ID ze své instalace.
+V editoru dashboardu přidejte následující YAML jako kartu. Jde o jednoduchý příklad bez obrázků. ID entit nahraďte skutečnými ID ze své instalace. Hotová varianta je v [`examples/dashboard_strava_cz.yaml`](examples/dashboard_strava_cz.yaml).
 
 ```yaml
 type: vertical-stack
@@ -144,11 +174,23 @@ cards:
       - entity: sensor.stravnik_unordered_days
       - entity: sensor.stravnik_next_deadline
       - entity: binary_sensor.stravnik_order_due
+      - entity: binary_sensor.stravnik_low_balance
   - type: calendar
     title: Jídelníček
     entities:
       - calendar.stravnik_menu
 ```
+
+### Výběr jídla podle názvu
+
+Soubor [`www/strava-cz-meal-picker.js`](www/strava-cz-meal-picker.js) je volitelná vlastní karta. Zobrazí nejbližší školní dny a u každého jídla nabídne **Objednat**, **Zrušit** nebo **Změnit**. Uživatel vybírá podle názvu jídla, ne podle kódu `1`/`2`/`3`.
+
+1. Zkopírujte soubor do `/config/www/strava-cz-meal-picker.js`.
+2. V **Nastavení → Dashboardy → ⋮ → Zdroje** přidejte `/local/strava-cz-meal-picker.js?v=1` jako JavaScriptový modul.
+3. Přidejte kartu typu **Manual** s obsahem z [`examples/dashboard_meal_picker.yaml`](examples/dashboard_meal_picker.yaml).
+4. Nahraďte `entity` a `balance_entity` skutečnými ID.
+
+Skript pro objednání, zrušení a změnu je v [`examples/script_stravnik_upravit_objednavku.yaml`](examples/script_stravnik_upravit_objednavku.yaml). Změna používá `strava_cz.change_meal`, která pošle zrušení i objednávku v jednom požadavku. Jídelna nemusí obě změny aplikovat atomicky; integrace proto stav po zápisu ověří novým přihlášením.
 
 ## Omezení, soukromí a řešení potíží
 
@@ -178,8 +220,12 @@ On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, accept th
 
 ### Entities
 
-The integration provides balance, today’s meal, next meal, unordered days and next deadline sensors; an order-due problem binary sensor; and a menu calendar. Entity IDs vary by installation. The calendar can also contain days when the canteen does not cook.
+The integration provides balance, today’s meal, next meal, unordered days and next deadline sensors; order-due and low-balance problem binary sensors; and a menu calendar. Entity IDs vary by installation. The calendar can also contain days when the canteen does not cook.
 
 ### Services
 
-`strava_cz.order_meal` and `strava_cz.cancel_meal` are administrator-only and require `date`, `kind` (`"1"`, `"2"` or `"3"`) and `confirm: true`. Changes are verified with a fresh login. `strava_cz.refresh` requests an update. All three accept an optional `entry_id` for selecting an account. Diagnostics redact the password, but can include personal information; review them before sharing.
+`strava_cz.order_meal` and `strava_cz.cancel_meal` are administrator-only and require `date`, `kind` (`"1"`, `"2"` or `"3"`) and `confirm: true`. `strava_cz.change_meal` cancels one main meal and orders another in one `saveOrders` request; it requires `date`, `from_kind`, `to_kind` and `confirm: true`. `strava_cz.refresh` requests an update. All four accept an optional `entry_id` for selecting an account. The canteen may not apply both rows atomically; the integration verifies the result with a fresh login. Diagnostics redact the password, but can include personal information; review them before sharing.
+
+### Dashboard and examples
+
+The `examples/` directory contains a dashboard, a change script, automations and blueprints. `www/strava-cz-meal-picker.js` is an optional custom card that selects meals by name from the `upcoming_days` attribute. Copy it to `/config/www/` and add it as a dashboard resource; the card is not installed by Marketplace.

@@ -7,6 +7,28 @@ Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ## [Nevydáno]
 
+## [0.2.1] - 2026-12-09
+
+### Přidáno
+
+- Nastavení integrace nabízí **Konfigurovat**: interval načítání, počet dní dopředu, předstih upozornění na termín a práh nízkého zůstatku.
+- Binární senzor `Nízký zůstatek` a volitelný práh. Hodnota `0` upozornění vypne.
+- Služba `change_meal` zruší jedno objednané jídlo a objedná jiné v jednom požadavku `saveOrders`.
+- Odpověď služeb `order_meal`, `cancel_meal` a `change_meal` obsahuje název jídla a nový zůstatek.
+- Potvrzení při přidání účtu zobrazí jméno strávníka, jídelnu a zůstatek.
+- České a anglické chybové zprávy s odkazem na portál.
+- Dashboard, skript, automatizace, blueprinty a volitelná karta pro výběr jídla podle názvu ve složce `examples/` a `www/`.
+
+### Opraveno
+
+- Options Flow je zaregistrovaný, takže tlačítko **Konfigurovat** v UI funguje.
+- Po vypršení session při zápisu klient znovu načte jídelníček před opakováním `saveOrders`.
+- Dočasná HTML odpověď nebo chyba session už nespouští falešné opětovné přihlášení.
+- Config flow ukládá oříznuté číslo jídelny a uživatelské jméno.
+- Kalendář používá polouzavřený interval a nevrací následující den navíc.
+- Objednávka se před zápisem ověří proti čerstvým datům. Už objednané jídlo je úspěšný no-op. Jiné objednané hlavní jídlo vyvolá srozumitelnou chybu.
+- Zápisy jsou serializované zámkem, aby se dvě změny nepřekryly.
+
 ## [0.2.0] - 2026-12-09
 
 ### Přidáno

@@ -1,0 +1,19 @@
+# Upozornění, když se blíží termín objednání.
+# Nahraďte entity ID skutečnými ID. Pro mobilní notifikaci změňte akci na
+# notify.mobile_app_<telefon> a ponechte title/message.
+alias: Strava.cz - blíží se termín objednání
+description: Upozorní, když u neobjednaného dne končí termín objednání.
+mode: single
+trigger:
+  - platform: state
+    entity_id: binary_sensor.stravnik_order_due
+    to: "on"
+action:
+  - action: persistent_notification.create
+    data:
+      title: Strava.cz - blíží se termín objednání
+      message: >
+        Neobjednané dny: {{ state_attr('binary_sensor.stravnik_order_due', 'days') | join(', ') }}.
+        Termíny: {{ state_attr('binary_sensor.stravnik_order_due', 'deadlines') | join(', ') }}.
+        Objednejte na https://app.strava.cz.
+      notification_id: strava_cz_order_due

@@ -25,7 +25,7 @@ async def async_setup_entry(
 
 
 def _as_date(value: date | datetime) -> date:
-    return value.date() if isinstance(value, datetime) else value
+    return dt_util.as_local(value).date() if isinstance(value, datetime) else value
 
 
 def _main_meal(day: Day) -> Meal | None:
@@ -95,5 +95,5 @@ class StravaCzCalendar(StravaCzEntity, CalendarEntity):
         return [
             _event_for_day(day, self.snapshot.account.canteen_name)
             for day in self.snapshot.days
-            if start <= day.date <= end
+            if start <= day.date < end
         ]

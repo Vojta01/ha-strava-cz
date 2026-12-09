@@ -143,6 +143,10 @@ class StravaCzClient:
             return StravaCzApiError(
                 f"Neočekávaná odpověď serveru ({body[:80]!r})", endpoint=endpoint
             )
+        if not isinstance(data, dict):
+            return StravaCzApiError(
+                f"Neočekávaná odpověď serveru ({body[:80]!r})", endpoint=endpoint
+            )
         number = data.get("number")
         message = str(data.get("message") or "Neznámá chyba jídelny")
         if number == 15:
@@ -173,9 +177,12 @@ class StravaCzClient:
 
             if status == 200:
                 try:
-                    return json.loads(body)
+                    parsed = json.loads(body)
                 except json.JSONDecodeError:
                     return body
+                if isinstance(parsed, dict) and parsed.get("state") == "error":
+                    raise self._error_from_body(body, endpoint)
+                return parsed
 
             if status == 555:
                 raise self._error_from_body(body, endpoint)
@@ -195,6 +202,21 @@ class StravaCzClient:
             f"Server jídelny neodpověděl: {last_error}", endpoint=endpoint
         )
 
+    def _session_payload(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Attach current session fields to an authenticated request payload."""
+        data = {
+            **payload,
+            "sid": self._sid,
+            "url": self._s5url,
+            "lang": self._language,
+            "ignoreCert": "false",
+        }
+        # Only refresh s5url for endpoints that use it.  saveOrders and
+        # logOut did not receive this field before the session-retry fix.
+        if "s5url" in payload:
+            data["s5url"] = self._s5url
+        return data
+
     async def login(self) -> Account:
         """Open a new session and store the account."""
         data = await self._request(
@@ -209,12 +231,12 @@ class StravaCzClient:
             },
         )
         if not isinstance(data, dict):
-            raise StravaCzAuthError("Server nevrátil přihlášení")
+            raise StravaCzApiError("Server nevrátil přihlášení", endpoint="login")
         if data.get("state") == "error":
             raise self._error_from_body(json.dumps(data), "login")
         sid = data.get("sid")
         if not sid:
-            raise StravaCzAuthError("Server nevrátil session id")
+            raise StravaCzApiError("Server nevrátil session id", endpoint="login")
         self._sid = str(sid)
         self._s5url = str(data.get("s5url") or "")
         self._menu_loaded = False
@@ -231,13 +253,7 @@ class StravaCzClient:
         try:
             await self._request(
                 "logOut",
-                {
-                    "sid": self._sid,
-                    "cislo": self._canteen,
-                    "url": self._s5url,
-                    "lang": self._language,
-                    "ignoreCert": "false",
-                },
+                self._session_payload({"cislo": self._canteen}),
             )
         except StravaCzError as err:
             _LOGGER.debug("Odhlášení selhalo: %s", err)
@@ -245,29 +261,26 @@ class StravaCzClient:
             self._sid = None
             self._menu_loaded = False
 
-    async def _authed_request(self, endpoint: str, payload: dict) -> Any:
+    async def _authed_request(
+        self,
+        endpoint: str,
+        payload: dict[str, Any],
+        retry_auth: bool = True,
+    ) -> Any:
         if self._sid is None:
             await self.login()
-        payload = {
-            **payload,
-            "sid": self._sid,
-            "url": self._s5url,
-            "lang": self._language,
-            "ignoreCert": "false",
-        }
         try:
-            return await self._request(endpoint, payload)
+            return await self._request(endpoint, self._session_payload(payload))
         except StravaCzAuthError as err:
-            if err.code != 15:
+            if err.code != 15 or not retry_auth:
                 raise
             _LOGGER.debug("Session vypršela, přihlašuji znovu")
             await self.login()
-            payload.update({"sid": self._sid, "url": self._s5url})
-            return await self._request(endpoint, payload)
+            return await self._request(endpoint, self._session_payload(payload))
 
     async def fetch_menu(self) -> MenuSnapshot:
         """Log in if needed and read the current menu and orders."""
-        if self.account is None:
+        if self.account is None or self._sid is None:
             await self.login()
         data = await self._authed_request(
             "objednavky",
@@ -296,10 +309,18 @@ class StravaCzClient:
         if not self._menu_loaded:
             await self.fetch_menu()
         xml = build_orders_xml(items)
-        return await self._authed_request(
-            "saveOrders",
-            {"cislo": self._canteen, "xml": xml},
-        )
+        payload = {"cislo": self._canteen, "xml": xml}
+        try:
+            return await self._authed_request("saveOrders", payload, retry_auth=False)
+        except StravaCzAuthError as err:
+            if err.code != 15:
+                raise
+            _LOGGER.debug(
+                "Session vypršela při zápisu, obnovuji přihlášení a jídelníček"
+            )
+            await self.login()
+            await self.fetch_menu()
+            return await self._authed_request("saveOrders", payload, retry_auth=False)
 
     async def order(self, day: date, kind: str, count: int = 1) -> Any:
         """Order (count=1) or cancel (count=0) one meal."""
