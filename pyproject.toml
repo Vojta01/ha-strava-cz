@@ -1,6 +1,6 @@
 [project]
 name = "ha-strava-cz"
-version = "0.2.1"
+version = "0.2.2"
 description = "Home Assistant integration for the Czech Strava.cz school canteen portal"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -13,6 +13,9 @@ test = [
     "pytest>=8",
     "pytest-asyncio",
     "pytest-homeassistant-custom-component",
+    # pytest-homeassistant-custom-component patches habluetooth.util.recover_adapter.
+    # habluetooth 10 removed that alias, so keep the test harness on 9.x.
+    "habluetooth==9.0.0",
 ]
 
 [tool.pytest.ini_options]
