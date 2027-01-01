@@ -183,7 +183,7 @@ cards:
 
 ### Výběr jídla podle názvu
 
-Soubor [`www/strava-cz-meal-picker.js`](www/strava-cz-meal-picker.js) je volitelná vlastní karta. Zobrazí nejbližší školní dny a u každého jídla nabídne **Objednat**, **Zrušit** nebo **Změnit**. Uživatel vybírá podle názvu jídla, ne podle kódu `1`/`2`/`3`.
+Soubor [`www/strava-cz-meal-picker.js`](www/strava-cz-meal-picker.js) je volitelná vlastní karta. Zobrazí nejbližší školní dny pod sebou a u každého jídla nabídne **Objednat**, **Zrušit** nebo **Změnit**. Uživatel vybírá podle názvu jídla, ne podle kódu `1`/`2`/`3`. Kliknutí na tlačítko provede změnu hned, bez potvrzovacího dialogu.
 
 1. Zkopírujte soubor do `/config/www/strava-cz-meal-picker.js`.
 2. V **Nastavení → Dashboardy → ⋮ → Zdroje** přidejte `/local/strava-cz-meal-picker.js?v=1` jako JavaScriptový modul.

@@ -7,6 +7,13 @@ Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ## [Nevydáno]
 
+## [0.2.2] - 2027-01-01
+
+### Změněno
+
+- Karta `strava-cz-meal-picker` zobrazuje všech pět nejbližších školních dnů pod sebou. Dny se už nepřepínají v horním menu karty.
+- Karta `strava-cz-meal-picker` provede objednání, zrušení a změnu hned po kliknutí. Potvrzovací dialog se už nezobrazuje.
+
 ## [0.2.1] - 2026-12-09
 
 ### Přidáno

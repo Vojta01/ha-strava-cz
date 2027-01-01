@@ -10,13 +10,16 @@
  *   entity: sensor.stravnik_upcoming_days
  *   title: Oběd
  *   days: 5
+ *
+ * The card lists the next school days one below another. Each meal has an
+ * action button. A click sends the change immediately, without a confirmation
+ * dialog.
  */
 
 class StravaCzMealPicker extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._selectedDate = null;
     this._busy = false;
     this._message = null;
   }
@@ -31,7 +34,6 @@ class StravaCzMealPicker extends HTMLElement {
       balance_entity: null,
       ...config,
     };
-    this._selectedDate = null;
     this._render();
   }
 
@@ -41,7 +43,7 @@ class StravaCzMealPicker extends HTMLElement {
   }
 
   getCardSize() {
-    return 8;
+    return 12;
   }
 
   _entityState() {
@@ -52,19 +54,6 @@ class StravaCzMealPicker extends HTMLElement {
     const days = this._entityState()?.attributes?.days || [];
     const limit = Math.max(1, Number(this._config?.days) || 5);
     return days.filter((day) => day.is_school_day).slice(0, limit);
-  }
-
-  _selectedDay() {
-    const days = this._schoolDays();
-    if (!days.length) {
-      return null;
-    }
-    const current = days.find((day) => day.date === this._selectedDate);
-    if (current) {
-      return current;
-    }
-    this._selectedDate = days[0].date;
-    return days[0];
   }
 
   _element(tag, className, text) {
@@ -86,8 +75,8 @@ class StravaCzMealPicker extends HTMLElement {
     return button;
   }
 
-  async _callService(service, data, question) {
-    if (!window.confirm(question)) {
+  async _callService(service, data) {
+    if (this._busy) {
       return;
     }
     this._busy = true;
@@ -116,15 +105,41 @@ class StravaCzMealPicker extends HTMLElement {
     }
   }
 
+  _formatNumber(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) {
+      return String(value);
+    }
+    return new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 }).format(number);
+  }
+
   _balanceText() {
     const configured = this._config?.balance_entity
       ? this._hass?.states?.[this._config.balance_entity]
       : null;
     if (configured?.state !== undefined) {
-      return `Zůstatek ${configured.state} Kč`;
+      return `Zůstatek ${this._formatNumber(configured.state)} Kč`;
     }
     const balance = this._entityState()?.attributes?.balance;
-    return balance !== undefined ? `Zůstatek ${balance} Kč` : "";
+    return balance !== undefined ? `Zůstatek ${this._formatNumber(balance)} Kč` : "";
+  }
+
+  _formatDate(iso) {
+    const parts = String(iso || "").split("-");
+    if (parts.length !== 3) {
+      return iso || "";
+    }
+    return `${Number(parts[2])}. ${Number(parts[1])}.`;
+  }
+
+  _status(day, mains) {
+    if (day.ordered) {
+      return { text: `Objednáno: ${day.ordered.label}`, className: "status ordered" };
+    }
+    if (mains.some((meal) => meal.can_order)) {
+      return { text: "Neobjednáno", className: "status" };
+    }
+    return { text: "Neobjednáno · nelze objednat", className: "status muted" };
   }
 
   _render() {
@@ -151,33 +166,39 @@ class StravaCzMealPicker extends HTMLElement {
         }
         .title { font-size: 1.15rem; font-weight: 600; }
         .balance { color: var(--secondary-text-color); font-size: 0.95rem; }
-        .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
-        .tab {
-          border: 1px solid var(--divider-color);
-          background: transparent;
-          color: var(--primary-text-color);
-          border-radius: 999px;
-          padding: 6px 10px;
-          cursor: pointer;
-          white-space: nowrap;
-          font: inherit;
+        .message {
+          margin-bottom: 10px;
+          padding: 8px 10px;
+          border-radius: 8px;
+          background: var(--secondary-background-color, rgba(127,127,127,0.12));
+          color: var(--secondary-text-color);
           font-size: 0.9rem;
         }
-        .tab.active {
-          border-color: var(--primary-color);
-          background: color-mix(in srgb, var(--primary-color) 18%, transparent);
-          color: var(--primary-color);
-          font-weight: 600;
+        .day {
+          padding: 12px 0;
+          border-top: 1px solid var(--divider-color);
         }
+        .day:first-of-type { border-top: none; padding-top: 0; }
+        .day-head {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 4px 12px;
+          margin-bottom: 4px;
+        }
+        .day-title { font-size: 1rem; font-weight: 600; }
+        .status { font-size: 0.85rem; color: var(--secondary-text-color); }
+        .status.ordered { color: var(--success-color, #43a047); font-weight: 600; }
+        .status.muted { opacity: 0.75; }
         .meal {
           display: grid;
           grid-template-columns: 1fr auto;
           gap: 8px 12px;
           align-items: center;
-          padding: 10px 0;
-          border-top: 1px solid var(--divider-color);
+          padding: 8px 0;
         }
-        .meal:first-of-type { border-top: none; }
+        .meal.unavailable .meal-name { color: var(--secondary-text-color); }
         .meal-name { font-weight: 600; }
         .meta { color: var(--secondary-text-color); font-size: 0.85rem; }
         .ordered { color: var(--success-color, #43a047); }
@@ -192,19 +213,7 @@ class StravaCzMealPicker extends HTMLElement {
           font: inherit;
           font-size: 0.88rem;
         }
-        .action.secondary {
-          border-color: var(--divider-color);
-          color: var(--secondary-text-color);
-        }
         .action:disabled { opacity: 0.5; cursor: wait; }
-        .message {
-          margin-top: 12px;
-          padding: 8px 10px;
-          border-radius: 8px;
-          background: var(--secondary-background-color, rgba(127,127,127,0.12));
-          color: var(--secondary-text-color);
-          font-size: 0.9rem;
-        }
         .empty { color: var(--secondary-text-color); padding: 12px 0; }
       </style>
       <ha-card></ha-card>
@@ -217,85 +226,83 @@ class StravaCzMealPicker extends HTMLElement {
     );
     card.append(header);
 
+    if (this._message) {
+      card.append(this._element("div", "message", this._message));
+    }
+
     const days = this._schoolDays();
     if (!days.length) {
       card.append(this._element("div", "empty", "V nastaveném období nejsou školní dny."));
       return;
     }
-    const selectedDay = this._selectedDay();
 
-    const tabs = this._element("div", "tabs");
     for (const day of days) {
-      const tab = this._element("button", `tab ${day.date === this._selectedDate ? "active" : ""}`, day.weekday || day.date);
-      tab.type = "button";
-      tab.addEventListener("click", () => {
-        this._selectedDate = day.date;
-        this._render();
-      });
-      tabs.append(tab);
-    }
-    card.append(tabs);
+      const dayEl = this._element("section", "day");
+      const mains = (day.meals || []).filter((meal) =>
+        ["1", "2", "3"].includes(meal.kind),
+      );
+      const orderedKind = day.ordered?.kind || null;
+      const status = this._status(day, mains);
 
-    const day = selectedDay;
-    if (!day) {
-      return;
-    }
-    const orderedKind = day.ordered?.kind || null;
-    const mains = (day.meals || []).filter((meal) => ["1", "2", "3"].includes(meal.kind));
+      const head = this._element("div", "day-head");
+      head.append(
+        this._element("div", "day-title", `${day.weekday || ""} ${this._formatDate(day.date)}`.trim()),
+        this._element("div", status.className, status.text),
+      );
+      dayEl.append(head);
 
-    for (const meal of mains) {
-      const row = this._element("div", "meal");
-      const info = this._element("div");
-      info.append(this._element("div", "meal-name", `${meal.label}: ${meal.name}`));
-      const meta = this._element("div", "meta");
-      const ordered = Number(meal.ordered_count || 0) > 0;
-      meta.textContent = `${meal.price} Kč${ordered ? " · objednáno" : ""}`;
-      if (ordered) {
-        meta.classList.add("ordered");
+      if (!mains.length) {
+        dayEl.append(this._element("div", "meta", "Jídelníček není zveřejněný."));
       }
-      info.append(meta);
-      row.append(info);
 
-      const actions = this._element("div", "actions");
-      if (ordered) {
-        actions.append(
-          this._button("Zrušit", () =>
-            this._callService(
-              "cancel_meal",
-              { date: day.date, kind: meal.kind },
-              `Zrušit ${meal.label} (${meal.name}) na ${day.date}?`,
-            ),
-          ),
-        );
-      } else if (meal.can_order) {
-        if (orderedKind && orderedKind !== meal.kind) {
-          actions.append(
-            this._button("Změnit", () =>
-              this._callService(
-                "change_meal",
-                { date: day.date, from_kind: orderedKind, to_kind: meal.kind },
-                `Změnit ${day.ordered?.label || "oběd"} na ${meal.label} (${meal.name})?`,
-              ),
-            ),
-          );
-        } else {
-          actions.append(
-            this._button("Objednat", () =>
-              this._callService(
-                "order_meal",
-                { date: day.date, kind: meal.kind },
-                `Objednat ${meal.label} (${meal.name}) na ${day.date}?`,
-              ),
-            ),
-          );
+      for (const meal of mains) {
+        const ordered = Number(meal.ordered_count || 0) > 0;
+        const available = ordered || meal.can_order;
+        const row = this._element("div", `meal${available ? "" : " unavailable"}`);
+        const info = this._element("div");
+        info.append(this._element("div", "meal-name", `${meal.label}: ${meal.name}`));
+        const meta = this._element("div", "meta");
+        meta.textContent = `${this._formatNumber(meal.price)} Kč${ordered ? " · objednáno" : ""}`;
+        if (ordered) {
+          meta.classList.add("ordered");
         }
-      }
-      row.append(actions);
-      card.append(row);
-    }
+        info.append(meta);
+        row.append(info);
 
-    if (this._message) {
-      card.append(this._element("div", "message", this._message));
+        const actions = this._element("div", "actions");
+        if (ordered) {
+          if (meal.can_cancel !== false) {
+            actions.append(
+              this._button("Zrušit", () =>
+                this._callService("cancel_meal", { date: day.date, kind: meal.kind }),
+              ),
+            );
+          }
+        } else if (meal.can_order) {
+          if (orderedKind && orderedKind !== meal.kind) {
+            actions.append(
+              this._button("Změnit", () =>
+                this._callService("change_meal", {
+                  date: day.date,
+                  from_kind: orderedKind,
+                  to_kind: meal.kind,
+                }),
+              ),
+            );
+          } else {
+            actions.append(
+              this._button("Objednat", () =>
+                this._callService("order_meal", { date: day.date, kind: meal.kind }),
+              ),
+            );
+          }
+        }
+        if (actions.childNodes.length) {
+          row.append(actions);
+        }
+        dayEl.append(row);
+      }
+      card.append(dayEl);
     }
   }
 }
@@ -308,5 +315,5 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "strava-cz-meal-picker",
   name: "Strava.cz – výběr oběda",
-  description: "Vybere oběd podle názvu z atributu upcoming_days.",
+  description: "Zobrazí nejbližší školní dny pod sebou a objedná nebo zruší oběd podle názvu.",
 });
