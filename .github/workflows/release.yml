@@ -18,6 +18,6 @@ jobs:
           python-version: '3.14'
       - name: Build release body from CHANGELOG.md
         run: python .github/scripts/extract_changelog.py "$GITHUB_REF_NAME" > release_body.md
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           body_path: release_body.md
